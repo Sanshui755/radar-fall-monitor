@@ -1,0 +1,30 @@
+# 编译产物
+build/
+dist/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+
+# IDE
+.metadata/
+.settings/
+.vscode/
+*.uvguix.*
+*.uvoptx
+.cproject
+.project
+.mxproject
+
+# 依赖与缓存
+node_modules/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,55 @@
+menu "Elder Fall Node 配置"
+
+    config ELDER_WIFI_SSID
+        string "Wi-Fi SSID"
+        default "CHANGE_ME"
+        help
+            设备要连接的 Wi-Fi 名称。
+            不写进源码或 sdkconfig.defaults，避免凭据入库；
+            用 idf.py menuconfig 填写，sdkconfig 本身已被 .gitignore 忽略。
+
+    config ELDER_WIFI_PASSWORD
+        string "Wi-Fi Password"
+        default "CHANGE_ME"
+        help
+            Wi-Fi 密码。同上，走 menuconfig 填写。
+
+    config ELDER_DEVICE_ID
+        string "Device ID"
+        default "bath01"
+        help
+            MQTT 主题里的 device_id，规则 {room}{NN}，首轮为 bath01。
+            clientId 会自动拼成 {device_id}-node。
+            docs/通信协议_内部帧与MQTT主题表.md §4.1
+
+    config ELDER_MQTT_URI
+        string "MQTT Broker URI"
+        default "mqtts://SERVER_IP:8883"
+        help
+            mqtt:// 走明文（本地档，局域网 Broker）；mqtts:// 走 TLS +
+            内置根证书 bundle 校验（云端档）。切换只改这一个值，代码零改动。
+            现状：云端 mosquitto 已只开 8883/TLS，9001 明文已删除，
+            故默认值填云端档。凭据另由 ELDER_MQTT_USERNAME/PASSWORD 提供。
+            docs/通信协议_内部帧与MQTT主题表.md §4.3.1 与 §4.3.8
+
+    config ELDER_MQTT_USERNAME
+        string "MQTT Username"
+        default "device"
+        help
+            Mosquitto allow_anonymous false + password_file 的账号。
+
+    config ELDER_MQTT_PASSWORD
+        string "MQTT Password"
+        default "CHANGE_ME"
+        help
+            Mosquitto 密码。走 menuconfig 填写，不入库。
+
+    config ELDER_TZ_OFFSET_MIN
+        int "Timezone offset (minutes)"
+        default 480
+        range -720 840
+        help
+            事件 timestamp 的时区偏移，东八区为 480。
+            docs/通信协议_内部帧与MQTT主题表.md §6
+
+endmenu

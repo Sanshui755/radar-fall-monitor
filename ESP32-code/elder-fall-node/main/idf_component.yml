@@ -1,0 +1,17 @@
+## 组件依赖（ESP-IDF 组件管理器）
+##
+## joltwallet/littlefs：ESP-IDF 本体不带 littlefs（只有 spiffs），
+## 断网缓存需要真正的掉电一致文件系统，故从组件注册表引入。
+## 版本约束 >=1.14 是因为 IDF v6.1 的分区子类型 data,littlefs(0x83) 与
+## 新版块设备 API（esp_blockdev）需要 1.14 以上才对齐。
+##
+## espressif/mqtt：IDF v6.1 已把 esp-mqtt 移出内核 components/，
+## 改成组件注册表里的 espressif/mqtt（examples/protocols/mqtt 也是这么引的）。
+## 不引入就会报 mqtt_client.h: No such file or directory。
+dependencies:
+  idf:
+    version: ">=5.3"
+  joltwallet/littlefs:
+    version: ">=1.14"
+  espressif/mqtt:
+    version: "^1.0.0"

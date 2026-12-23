@@ -1,0 +1,34 @@
+# ESP-IDF v6.1 固定配置（工程真源，sdkconfig 本身被 .gitignore 忽略）
+#
+# 用法：删掉 sdkconfig 后执行 idf.py build / idf.py reconfigure，本文件会自动应用。
+# 只写「必须钉住」的项，其余保持 IDF 默认，避免无谓漂移。
+
+# 目标芯片
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash 容量 4 MB（理由见 partitions.csv 顶部注释）
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+
+# 自定义分区表：factory 2.9 MB + littlefs 1 MB
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# FreeRTOS 时钟节拍 1000 Hz：链路 B 的 100 ms 收帧超时与 200 ms 确认超时
+# 都靠 tick 判定，10 ms 节拍（IDF 默认）精度不够。
+CONFIG_FREERTOS_HZ=1000
+
+# 主任务栈：main 里同时跑两条 UART 解析 + MQTT 事件循环回调，
+# IDF 默认 3584 B 偏紧（链路 B 重同步缓冲在解码器结构体里，但 JSON 拼装仍需栈）。
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# TLS：MQTT 走 mqtts:// 时用 IDF 内置根证书 bundle 校验服务器证书链。
+# IDF v6.1 这两项本来就是默认值，这里显式钉住是为了「删掉 sdkconfig 重建」后行为不变 ——
+# 一旦哪个版本把默认改成 NONE，TLS 会在运行时握手失败而不是编译失败，最难查。
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+# 日志走 UART0（调试口），级别 Info；缓冲区加大避免 MQTT 重连时日志丢行
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_BUFFER_SIZE=8192
