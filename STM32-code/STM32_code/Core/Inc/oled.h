@@ -31,6 +31,7 @@ typedef struct {
     bool v5_present;
     bool warm;              /**< MQ 加热稳定期是否已过 */
     bool link_ok;
+    bool net_ok;            /**< 云端 MQTT 已连（0x15 帧 + 15s 超时，2026-12-15 加）*/
     bool radar_valid;       /**< 最近 60 s 内收到过 0x01（false 时高度判据不可用）*/
     bool pir_active;
     uint8_t pending;        /**< 待确认帧数（0x10/0x13 等 0x12）*/

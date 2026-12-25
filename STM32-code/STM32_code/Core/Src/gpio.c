@@ -80,9 +80,12 @@ void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PB1 */
+  /* 2026-11-23 改：NOPULL → PULLDOWN。TX2 是雷达跌倒电平输入，调试期未接时
+   * 浮空电平漂移造成假报警（红灯闪/常亮、蜂鸣反相响）；TX2 真接上后（推挽
+   * 输出驱动）下拉 40kΩ 不影响电平，安全。 */
   GPIO_InitStruct.Pin = GPIO_PIN_1;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PB5 PB9 */
@@ -96,6 +99,14 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pin = GPIO_PIN_8;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PB12 PB13 PB14 */
+  /* 2026-12-15 加：SU-03T 命令词 GPIO 边沿通道（A25/A26/A27 → 这三脚）。
+   * SU-03T 平台「输出脉冲」动作=推挽翻转，稳态低；下拉保证未接时稳定低电平。 */
+  GPIO_InitStruct.Pin = GPIO_PIN_12|GPIO_PIN_13|GPIO_PIN_14;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
 }

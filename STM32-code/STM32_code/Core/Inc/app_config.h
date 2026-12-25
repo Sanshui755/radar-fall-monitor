@@ -46,8 +46,8 @@
 /* MQ 阈值：相对阈值，不是浓度 -----------------------------------------------
  * 首轮经验初值，必须用实测数据标定后回来改这里。
  * 越限只在 0x03 帧里报 over_threshold，绝不报 ppm。                        */
-#define APP_MQ_OVER_RAW         1800u
-#define APP_MQ_CLEAR_HYST_RAW   100u
+#define APP_MQ_OVER_RAW         2200u /* 2026-12-15：1800 被基线漂移逼穿（24h 长稳末基线 1788，监视窗实测两次假越限触发燃气报警），抬高到 2200。真燃气实测 2800+ 不漏报；根治=动态基线（6.10 论文讨论） */
+#define APP_MQ_CLEAR_HYST_RAW   150u  /* 回差随阈值同步放大（原 100） */
 #define APP_MQ_WARMUP_MS        120000u /* 加热稳定期，期间不报越限 */
 
 /* 5 V 母线检测：PA4 = 5 V/2 = 2.5 V -> raw 约 3102；
@@ -91,15 +91,25 @@
 #define APP_SCENE_BEDROOM       2u
 #define APP_SCENE_DEFAULT       APP_SCENE_BATH
 
-/* SU-03T 语音（真源：通信协议 2 的 0x04 帧；命令字仍属待补）----------------
- * 全仓资料里 SU-03T 的实际串口协议仍属待补。
- * 下面三个是占位：接模块前用厂商工具确认实际串口输出，改这里即可，
- * 不改业务代码。当前实现按「可选 0xA0 帧头 + 1 字节命令字」解析。            */
-#define APP_VOICE_RX_HELP       0x01u /* 呼救词 */
-#define APP_VOICE_RX_CANCEL     0x02u /* 取消词 */
-#define APP_VOICE_RX_ANSWER     0x03u /* 应答/确认词 */
-#define APP_VOICE_TX_HDR        0xA0u /* 播报帧头占位 */
+/* SU-03T 语音（真源：通信协议 2 的 0x04 帧）---------------------------------
+ * 2026-12-15 实机协议落定（平台 product_config.json + 固件包 readme）：
+ * 模块串口输出帧 = AA 55 msgno [params] 55 AA，msgno 按 action_config 行为
+ * 顺序编号（1=wakeup 2=help 3=cancel 4=answer）。voice.c 的状态机解析
+ * 「帧头 AA 55 → msgno → 帧尾 55 AA」，本组宏即 msgno 取值（9600-8N1，
+ * pin_config baud_rate=9600）。 */
+#define APP_VOICE_HDR1          0xAAu /* 帧头第 1 字节 */
+#define APP_VOICE_HDR2          0x55u /* 帧头第 2 字节 */
+#define APP_VOICE_TAIL1         0x55u /* 帧尾第 1 字节 */
+#define APP_VOICE_TAIL2         0xAAu /* 帧尾第 2 字节 */
+#define APP_VOICE_RX_HELP       0x02u /* msgno=2：我不舒服（help） */
+#define APP_VOICE_RX_CANCEL     0x03u /* msgno=3：取消报警（cancel） */
+#define APP_VOICE_RX_ANSWER     0x04u /* msgno=4：我没事（answer） */
+#define APP_VOICE_TX_HDR        0xA0u /* 播报帧头占位（voice_say 用） */
 #define APP_VOICE_RX_RING       32u
+
+/* SU-03T GPIO 边沿通道（2026-12-15 最终方案：平台仅支持 GPIO 输出控制）----
+ * 三条命令词 → A25/A26/A27 输出脉冲 → PB12/PB13/PB14 上升沿。 */
+#define APP_VOICE_GPIO_DEBOUNCE_MS 50u
 
 /* OLED（SSD1306，地址按实物丝印确认；0x3C << 1 = 0x78）---------------------*/
 #define APP_OLED_ADDR_PRIMARY   (0x3C << 1)

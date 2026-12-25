@@ -131,10 +131,11 @@ void board_led_green(bool on)
     HAL_GPIO_WritePin(PIN_LED_GREEN_PORT, PIN_LED_GREEN, on ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
-/** @brief 蜂鸣器（PB5，高=响）。 */
+/** @brief 蜂鸣器（PB5）。2026-11-17 改：实机模块 MH-FMD 为「低电平触发」（A5 §1.1c），
+ *  低 = 响；alarm 层语义不变（on = 响），极性在此反转。 */
 void board_buzzer(bool on)
 {
-    HAL_GPIO_WritePin(PIN_BUZZER_PORT, PIN_BUZZER, on ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(PIN_BUZZER_PORT, PIN_BUZZER, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
 /** @brief 板载状态灯（PC13，低=亮）：链路 1 Hz 心跳 / 断链 4 Hz 快闪（app.c 第 11 步）。 */

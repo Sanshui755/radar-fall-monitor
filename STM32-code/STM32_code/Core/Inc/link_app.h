@@ -45,6 +45,12 @@ typedef struct {
     uint8_t announce_timeout_s;
     uint32_t announces;
 
+    /* 0x15 云端状态（2026-12-15 加：ESP32 把 MQTT 连接状态同步过来，
+     * OLED 显示 NET:ON/OFF——现场一眼区分「链路 B 挂了」还是「Wi-Fi 挂了」） */
+    bool net_ok;          /**< MQTT 已连（ESP32 → 云端通） */
+    uint32_t net_rx_ms;   /**< 最近一次 0x15 帧时刻 */
+    uint32_t net_frames;  /**< 0x15 收帧计数（诊断用） */
+
     /* 统计 */
     uint32_t tx_frames;
     uint32_t rx_frames;

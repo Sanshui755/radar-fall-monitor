@@ -24,7 +24,7 @@ menu "Elder Fall Node 配置"
 
     config ELDER_MQTT_URI
         string "MQTT Broker URI"
-        default "mqtts://SERVER_IP:8883"
+        default "mqtts://47.107.100.41:8883"
         help
             mqtt:// 走明文（本地档，局域网 Broker）；mqtts:// 走 TLS +
             内置根证书 bundle 校验（云端档）。切换只改这一个值，代码零改动。

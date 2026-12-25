@@ -188,7 +188,7 @@ TF 测试向量取自协议文档 §11 示例帧复算表，覆盖示例帧逐�
 - **用根证书 bundle，不钉单张服务器证书**：云端证书是 Let's Encrypt `shortlived` 6 天档、每 6 天续期，钉证书必然每 6 天失效一次；bundle 只要签发 CA 在信任列表里（ISRG Root X1 在），续期无需改固件。
 - 需要 `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y`（本工程已开）与 `main/CMakeLists.txt` 的 `REQUIRES ... mbedtls`（已加）。
 - **不存在「静默不校验」**：`esp_tls_mbedtls.c` 在既无 `cacert_buf`、也无 `crt_bundle_attach`、也无 `use_global_ca_store` 时直接返回 `ESP_ERR_MBEDTLS_SSL_SETUP_FAILED`（日志 `No server verification option set in esp_tls_cfg_t structure`）；`CONFIG_ESP_TLS_INSECURE` 与 `CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY` 本工程都是 not set。
-- 默认值现为 `mqtts://SERVER_IP:8883`（云端 mosquitto 已只开 8883/TLS，9001 明文已删，见 A1 §4.3.8）。
+- 默认值现为 `mqtts://47.107.100.41:8883`（云端 mosquitto 已只开 8883/TLS，9001 明文已删，见 A1 §4.3.8）。
 
 ## 分区表与 Flash 容量
 
@@ -202,6 +202,7 @@ TF 测试向量取自协议文档 §11 示例帧复算表，覆盖示例帧逐�
 | littlefs | data/littlefs | 0x300000 | 1024 KB |
 
 **为什么按 4 MB 而不是 8 MB**：本机目前只有 COM1（通信端口），没有 USB 串口设备，无法 `flash_id` 实测容量；文档只写「ESP32-S3 DevKitC-1 或同类，待实物确认」。按 4 MB 配置时 N4 与 N8R8 都能正常启动（N8R8 只用前 4 MB）；若按 8 MB 配置而实物是 N4，启动阶段会报 Flash 尺寸不符并反复重启。实测容量后再放大。
+**容量已实测（2026-11-04，hello_world 冒烟启动日志）**：flash 芯片 **Boya，真实 16 MB**（ROM 报 `Detected size(16384k)`；当时镜像头按 2 MB 封顶，警告行为准）。4 MB 配置在 16 MB 芯片上正常启动（只用前 4 MB），**维持不变**——是否放大（`CONFIG_ESPTOOLPY_FLASHSIZE_16MB` + 扩 littlefs 分区 + `erase-flash` 重烧）待 WP11 断网缓存容量评估后再定：1 MB littlefs ≈ 500 条事件上限，毕设实验周期内足够。
 
 littlefs 给 1 MB 的依据：500 条 × 单条最大 538 B ≈ 263 KB，余量覆盖 littlefs 元数据、块对齐与磨损均衡。
 
@@ -230,6 +231,24 @@ ESP-IDF v6.1 内核里既没有 littlefs 也没有 mqtt，两者都走组件管�
 
 > 规矩：**在这个目录里留下代码，就在这一节留一行「改了什么 + 为什么」**。没有这行，下一个人（或半年后的自己）只会看到一段不知道来历的代码，既不敢删也不敢改。
 > 架构级、跨目录的决策不放这里 —— 那些写进 `issues/` 已关闭工单的 `## Answer`（本仓库不另建 ADR，见 `AGENTS.md`）。STM32 侧的落地决策在 [issues/18-stm32.md](../issues/18-stm32.md)。
+
+### 2026-11-13　跌倒阈值临时降档 0.65→0.60（实验验证用）
+
+| 文件 | 改了什么 | 为什么 |
+|---|---|---|
+| `main/radar_config.c` | `rcfg_default_target()`：threshold 0.65→**0.60**（注释注明实验临时档，WP12 分档实验后再定稿）；其余四项不动 | A3 定案 0.65 下躺姿实测未触发（疑似衣物/垫子抬高真实离地），按用户指示降 0.6（=出厂默认）验证几何；0.5 留作下一档 |
+| `test/rcfg_test.c` | [1] 阈值断言 0.65→0.6；回包 fixture（132/139/184/311 行）不动——它们测解析器 | 回归锁定 |
+
+验证：rcfg_test 90 项全绿；`idf.py build` 通过。
+
+### 2026-11-04　雷达下发目标参数改取 A3 §4 定案（高度随测试架实挂）
+
+| 文件 | 改了什么 | 为什么 |
+|---|---|---|
+| `main/radar_config.c` | `rcfg_default_target()`：高度 2.2→**1.6**（当前测试架实际挂高，A3 §4「现场按实际挂高设定」）、灵敏度 3→**10**（A3 §4.1 定案默认）、区域 1.0×4→**1.5×4**（出厂起步，WP12 覆盖标定后更新）；阈值 0.65 不变（A3 §4 本就定 0.65，与出厂 0.6 的取舍以 A3 为准） | 旧值取自 A2 §6.7「规格书 GUI 截图实测」——那是别人家模组的调法。实机核对（A6 §2.7）查明本模组出厂 = 2.4/0.6/10/1.5×4、测试架挂高 1.6 m：若照旧下发，高度 2.2 对实际 1.6 会重演「离地高度被抬高 0.6 m → 跌倒永不触发」（A6 §2.7 几何教训），区域 1.0 m 也小于实际使用区。壁挂装配后高度须随顶装高度重设 |
+| `test/rcfg_test.c` | [1] 默认目标断言与 [3] 的目标值断言同步（2.2→1.6、3→10、1.0→1.5）；两处解码 fixture（[2] 的 2.2/0.65/3/1.0、[3] 的 2.4/0.6/10/1.5）**保持不动**——它们测的是解析器与「不拿读回值当目标」，不是目标值本身 | 回归锁定新定案，防止未来改回 |
+
+验证：8 套主机单测 109+90+161+92+96+304+93+79 = **1024 项全绿**；`idf.py build` 通过。
 
 ### 2026-10-25　P2 修复：0x10/0x13 去重单键改 4 槽 (seq,cmd) 环形表
 
@@ -260,9 +279,9 @@ ESP-IDF v6.1 内核里既没有 littlefs 也没有 mqtt，两者都走组件管�
 
 | 文件 | 改了什么 | 为什么 |
 |---|---|---|
-| `main/mqtt_conn.c` | URI 以 `mqtts://` 开头时设 `cfg.broker.verification.crt_bundle_attach = esp_crt_bundle_attach`；兜底宏默认值 `mqtt://192.168.1.100:9001` → `mqtts://SERVER_IP:8883`；加 `#include <strings.h>`、`#include "esp_crt_bundle.h"` | 云端 mosquitto 早就只开 8883/TLS、9001 明文已删（A1 §4.3.8），而本文件只有一句「第二阶段在这里补证书」的注释、代码一行没写 —— 照原样烧板必然连不上。**注释里承诺的将来补，等于没做** |
+| `main/mqtt_conn.c` | URI 以 `mqtts://` 开头时设 `cfg.broker.verification.crt_bundle_attach = esp_crt_bundle_attach`；兜底宏默认值 `mqtt://192.168.1.100:9001` → `mqtts://47.107.100.41:8883`；加 `#include <strings.h>`、`#include "esp_crt_bundle.h"` | 云端 mosquitto 早就只开 8883/TLS、9001 明文已删（A1 §4.3.8），而本文件只有一句「第二阶段在这里补证书」的注释、代码一行没写 —— 照原样烧板必然连不上。**注释里承诺的将来补，等于没做** |
 | `main/CMakeLists.txt` | `REQUIRES` 追加 `mbedtls` | `esp_crt_bundle.h` 由 `mbedtls` 组件导出；不写就在链接期报 `undefined reference to esp_crt_bundle_attach` |
-| `main/Kconfig.projbuild` | `ELDER_MQTT_URI` 默认值改 `mqtts://SERVER_IP:8883`，help 重写 | 默认值必须指向当前真实可用的部署；两档部署（局域网 `mqtt://host:1883` / 公网 `mqtts://host:8883`）共用同一份固件，切换只改这一个值 |
+| `main/Kconfig.projbuild` | `ELDER_MQTT_URI` 默认值改 `mqtts://47.107.100.41:8883`，help 重写 | 默认值必须指向当前真实可用的部署；两档部署（局域网 `mqtt://host:1883` / 公网 `mqtts://host:8883`）共用同一份固件，切换只改这一个值 |
 | `sdkconfig` | `CONFIG_ELDER_MQTT_URI` 同步改 | 该文件被 `.gitignore` 忽略，但本机要能直接 `idf.py build` 就得以它为准 |
 
 **为什么用根证书 bundle 而不是钉一张服务器证书**：云端证书是 Let's Encrypt `shortlived` 6 天档、每 6 天续期（A1 §4.3.6），钉证书必然每 6 天失效一次；bundle 只要求签发 CA 在信任列表里（ISRG Root X1 在），续期无需改固件。前提是 `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y`，本工程已开。

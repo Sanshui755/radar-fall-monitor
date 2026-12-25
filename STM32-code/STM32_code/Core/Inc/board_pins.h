@@ -44,4 +44,12 @@
 #define PIN_STATUS_LED      GPIO_PIN_13
 #define PIN_STATUS_LED_ON   0u
 
+/* SU-03T 语音命令词 GPIO 边沿通道（2026-12-15，A25/A26/A27 → PB12/13/14）----*/
+#define PIN_VOICE_HELP_PORT   GPIOB
+#define PIN_VOICE_HELP        GPIO_PIN_12  /* 我不舒服 → help 脉冲 */
+#define PIN_VOICE_CANCEL_PORT GPIOB
+#define PIN_VOICE_CANCEL      GPIO_PIN_13  /* 取消报警 → cancel 脉冲 */
+#define PIN_VOICE_ANSWER_PORT GPIOB
+#define PIN_VOICE_ANSWER      GPIO_PIN_14  /* 我没事 → answer 脉冲 */
+
 #endif /* BOARD_PINS_H */

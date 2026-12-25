@@ -332,8 +332,9 @@ void oled_poll(uint32_t now_ms, const oled_view_t *v)
     (void)snprintf(buf[3], OLED_LINE_MAX, "PIR:%s V5:%s WARM:%s",
                    v->pir_active ? "ON" : "--",
                    v->v5_present ? "ON " : "OFF", v->warm ? "Y" : "N");
-    (void)snprintf(buf[4], OLED_LINE_MAX, "LINK:%s PEND:%u",
-                   v->link_ok ? "OK " : "BAD", (unsigned)v->pending);
+    (void)snprintf(buf[4], OLED_LINE_MAX, "LINK:%s NET:%s PEND:%u",
+                   v->link_ok ? "OK " : "BAD",
+                   v->net_ok ? "ON " : "OFF", (unsigned)v->pending);
     if (v->height_valid) {
         (void)snprintf(buf[5], OLED_LINE_MAX, "H:%ld.%02ldm RDR:%s",
                        (long)(v->height_mm / 1000), (long)((v->height_mm % 1000) / 10),

@@ -269,12 +269,39 @@ void sm_step(sm_t *sm, const sm_cfg_t *cfg, const sm_in_t *in, sm_out_t *out)
 
     switch (sm->fall) {
     case SM_IDLE:
+        /* 2026-11-25 燃气报警路径（A3 §5 L3）：IDLE 态下 MQ 越限也应立即声光——
+         * 燃气是「危害在场」事实，不依赖「有人在」判据（老人可能已昏迷）。
+         * 取消语义：cancel_req 是一拍事件，故用 gas_muted 锁存——按一次取消
+         * 即静音到气体散去（gas_over 回落）为止，否则松开按键立刻复响。
+         * 状态不迁移（IDLE 保持，气体散去 over=false 自然停）。 */
+        if (in->gas_over) {
+            if (in->cancel_req) {
+                sm->gas_muted = true;
+            }
+            if (!sm->gas_muted) {
+                out->alarm_on = true;
+            }
+        } else {
+            sm->gas_muted = false;   /* 气体散去 → 解除静音，下次可再报 */
+        }
         if (in->radar_present) {
             enter_occupied(sm, now);
         }
         break;
 
     case SM_OCCUPIED:
+        /* 2026-11-25 燃气报警路径（OCCUPIED 态同 IDLE，语义一致）：
+         * gas_muted 锁存取消——按一次静音到气体散去；不迁移状态机。 */
+        if (in->gas_over) {
+            if (in->cancel_req) {
+                sm->gas_muted = true;
+            }
+            if (!sm->gas_muted) {
+                out->alarm_on = true;
+            }
+        } else {
+            sm->gas_muted = false;
+        }
         if (!in->radar_present) {
             sm->fall = SM_IDLE;
             sm->t_enter = now;

@@ -82,18 +82,18 @@ static bool decode_one(const char *hex, tf_frame_t *fr, tf_decoder_t *dec_out)
     return got == 1;
 }
 
-/* ---------- [1] 默认目标参数与 A2 §6.7 一致 ---------- */
+/* ---------- [1] 默认目标参数与 A3 §4 定案一致 ---------- */
 
 static void test_default_target(void)
 {
-    printf("[1] 默认目标参数取自 A2 §6.7 规格书实测列\n");
+    printf("[1] 默认目标参数取自 A3 §4 定案（高度=当前测试架实际挂高）\n");
     rcfg_target_t t;
     rcfg_default_target(&t);
-    CHECK(fabsf(t.height_m - 2.2f) < 1e-6f, "安装高度应为 2.200，实得 %.3f", t.height_m);
-    CHECK(fabsf(t.threshold_m - 0.65f) < 1e-6f, "阈值应为 0.65，实得 %.3f", t.threshold_m);
-    CHECK(t.sensitivity == 3u, "灵敏度应为 3，实得 %u", (unsigned)t.sensitivity);
+    CHECK(fabsf(t.height_m - 1.6f) < 1e-6f, "安装高度应为 1.600（测试架实际挂高），实得 %.3f", t.height_m);
+    CHECK(fabsf(t.threshold_m - 0.6f) < 1e-6f, "阈值应为 0.60（实验临时档），实得 %.3f", t.threshold_m);
+    CHECK(t.sensitivity == 10u, "灵敏度应为 10（A3 §4.1），实得 %u", (unsigned)t.sensitivity);
     for (int i = 0; i < 4; i++) {
-        CHECK(fabsf(t.area[i] - 1.0f) < 1e-6f, "区域[%d] 应为 1.000，实得 %.3f", i, t.area[i]);
+        CHECK(fabsf(t.area[i] - 1.5f) < 1e-6f, "区域[%d] 应为 1.500，实得 %.3f", i, t.area[i]);
     }
     CHECK(t.enable_userlog == false, "默认不应开点云");
 }
@@ -191,10 +191,10 @@ static void test_happy_path(void)
         CHECK(ctx.state == RCFG_ST_APPLY, "状态应转入 APPLY");
         CHECK(ctx.param.valid, "读回的参数应记录为 valid");
         CHECK(fabsf(ctx.param.height_m - 2.4f) < 1e-6f, "应如实记录雷达当前 2.4 m");
-        CHECK(fabsf(ctx.target.height_m - 2.2f) < 1e-6f, "目标值不受读回值影响，仍为 2.2");
+        CHECK(fabsf(ctx.target.height_m - 1.6f) < 1e-6f, "目标值不受读回值影响，仍为 1.6");
         CHECK(ctx.frame[5] == 0x0E && ctx.frame[6] == 0x04, "TYPE 应为 0x0E04");
         CHECK(ctx.frame_len == 13, "0x0E04 应为 13 字节，实得 %u", (unsigned)ctx.frame_len);
-        CHECK(fabsf(tf_get_f32_le(&ctx.frame[8]) - 2.2f) < 1e-6f, "下发高度应为 2.2 m");
+        CHECK(fabsf(tf_get_f32_le(&ctx.frame[8]) - 1.6f) < 1e-6f, "下发高度应为 1.6 m");
         rcfg_take_frame(&ctx);
     }
 

@@ -62,6 +62,8 @@ typedef struct {
     bool height_valid;/**< 本轮是否拿到有效高度 */
     int32_t height_mm;
     bool pir_active;
+    bool gas_over;    /**< MQ 越限（2026-11-25 补：本地燃气报警路径，A3 §5 L3）。
+                           事实型输入不带记忆——回波/预热压制由 sensors 层负责 */
     bool cancel_req;  /**< 按键 / 语音取消词 / 0x11 帧，一次性事件 */
     bool voice_answer;/**< 语音应答词，一次性事件 */
 } sm_in_t;
@@ -112,6 +114,7 @@ typedef struct {
     bool saw_height_low;
     bool saw_height_high;
     bool reported_local;
+    bool gas_muted;      /**< 2026-11-25：燃气报警已被取消键静音，气体散去（over 落）后自动复位 */
 } sm_t;
 
 void sm_cfg_default(sm_cfg_t *cfg);

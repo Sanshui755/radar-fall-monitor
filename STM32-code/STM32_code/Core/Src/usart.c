@@ -99,7 +99,7 @@ void MX_USART3_UART_Init(void)
 
   /* USER CODE END USART3_Init 1 */
   huart3.Instance = USART3;
-  huart3.Init.BaudRate = 115200;
+  huart3.Init.BaudRate = 115200; /* 2026-12-15 实证：SU-03T UART1 输出=115200（6 字节=1 完整 AA55 帧+1 残；9600 下 25 字节全 0=12 倍速摊平，实锤） */
   huart3.Init.WordLength = UART_WORDLENGTH_8B;
   huart3.Init.StopBits = UART_STOPBITS_1;
   huart3.Init.Parity = UART_PARITY_NONE;

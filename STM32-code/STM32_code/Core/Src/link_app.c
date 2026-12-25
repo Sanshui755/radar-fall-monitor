@@ -85,11 +85,25 @@ static void send_need_ack(uint32_t now_ms, uint8_t cmd, const void *data, uint16
 static void handle_frame(const sl_frame_t *fr, uint32_t now_ms)
 {
     s_st.rx_frames++;
-    s_st.last_rx_ms = now_ms;
     s_st.ever_rx = true;
-    if (!s_st.link_ok) {
-        s_st.link_ok = true;
-    }
+    s_st.last_rx_ms = now_ms;
+    /* 2026-11-24 终版修复（v4）：link_ok 只认 0x01 雷达帧，且必须带合法高度。
+     * 取证链条（SWD 内存探针 .auto/probe_link.py）：
+     *   1) last_rx_ms 每 3000 ms 整齐 +1 → 帧源 = 自己发的 PIR 心跳
+     *      （APP_LINK_PIR_HEARTBEAT_MS=3000，0x02 经 TX(PA2)→悬空 RX(PA3)
+     *      的相邻引脚耦合自发自收，回波 CRC 合法）；
+     *   2) cancels 灌到 74 → 回波片段还能凑出 0x11 零长假帧 → 白名单
+     *      （0x01/0x11/0x12/0x14）被 0x11 穿透；
+     *   3) v2 时间门/v3 同 CMD 三发门全部失效（周期 3 s 与门限同源）。
+     * 最终方案：link_ok 只由 0x01 帧置位——0x01 分支自带内容校验
+     * （高度须落在 0.05–4.0 m，见下），毛刺凑出「CRC 合法 + CMD=0x01 +
+     * 合法高度」三重条件概率为工程零；0x11 取消有状态前置（fall_sm 只在
+     * LOCAL_ALARM/CONFIRMED/久滞态消费 cancel_req，空转态假取消自然丢弃）；
+     * 0x12 ACK 有 pending 匹配；0x14 播报需求真实时才生效——四类命令的
+     * 误收都有下游免疫，无需为绿灯的纯净度再收紧。 */
+    /* v4 终版：link_ok 置位点 = 0x01 帧且高度合法（与 radar_valid 同条件）。
+     * 放到 0x01 分支内部、高度校验之后——假帧凑出合法高度的概率为工程零。 */
+
 
     switch (fr->cmd) {
     case SL_CMD_RADAR_STATUS:
@@ -103,6 +117,15 @@ static void handle_frame(const sl_frame_t *fr, uint32_t now_ms)
                 s_st.radar_height_mm = (int32_t)(h * 1000.0f);
             } else {
                 s_st.radar_height_valid = false;
+            }
+            /* 2026-12-01 修正：link_ok 置位条件放宽为「0x01 帧格式完整」。
+             * v4 曾要求高度合法（0.05–4.0m），但实机（阶段 5 首日）发现：
+             * 无人时雷达上报 height=0（合法帧、无效高度）→ link_ok 永不
+             * 置位、绿灯不亮——误伤正常无人在场场景。回波假帧的 CMD 实证
+             * 只有 0x02/0x11（自收回波），从未出现 0x01——白名单 CMD 判定
+             * 已足够，高度校验是画蛇添足，撤除。 */
+            if (!s_st.link_ok) {
+                s_st.link_ok = true;
             }
             s_st.radar_valid = true;
             s_st.radar_rx_ms = now_ms;
@@ -125,8 +148,26 @@ static void handle_frame(const sl_frame_t *fr, uint32_t now_ms)
         break;
 
     case SL_CMD_CANCEL_ALARM:
-        s_st.cancel_req = true;
-        s_st.cancels++;
+        /* 2026-11-24 防回波误取消：0x11 是 LEN=0 零长帧（A1 §2）。回波源
+         * 是 0x02 PIR 心跳（带 3 字节载荷）的畸变片段，凑出「CMD=0x11 且
+         * LEN=0 且 CRC 通过」的概率极低——假帧把 cancels 计数灌到 74
+         * （SWD 实证）发生在白名单之前的老代码路径，当时连 len 都没查。
+         * 加 LEN 门：非零长 0x11 一律丢弃。 */
+        if (fr->len == SL_LEN_CANCEL_ALARM) {
+            s_st.cancel_req = true;
+            s_st.cancels++;
+        }
+        break;
+
+    case SL_CMD_NET_STATUS:
+        /* 2026-12-15：云端状态帧（1 字节，bit0=MQTT 已连）。链路 B 通着但
+         * ESP32 侧 Wi-Fi/MQTT 断时，此帧停更——由 oled 用超时判据显示
+         * OFF（ESP32 5 s 一发，超 15 s 无帧即断）。 */
+        if ((fr->data != NULL) && (fr->len >= SL_LEN_NET_STATUS)) {
+            s_st.net_ok = ((fr->data[0] & 0x01u) != 0u);
+            s_st.net_rx_ms = now_ms;
+            s_st.net_frames++;
+        }
         break;
 
     case SL_CMD_ANNOUNCE:

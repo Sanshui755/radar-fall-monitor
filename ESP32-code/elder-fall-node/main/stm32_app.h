@@ -112,6 +112,10 @@ bool sl_app_send_cancel(sl_app_t *app);
 /** 构造一条 ESP32 -> STM32 的语音播报帧（0x14，2 字节）。*/
 bool sl_app_send_announce(sl_app_t *app, uint8_t phrase_id, uint8_t resp_timeout_s);
 
+/** 构造一条 ESP32 -> STM32 的云端状态帧（0x15，1 字节，2026-12-15 加）。
+ *  @param mqtt_up MQTT broker 已连接（bit0）；STM32 侧 15s 无此帧判 NET:OFF。*/
+bool sl_app_send_net_status(sl_app_t *app, bool mqtt_up);
+
 /**
  * 构造一条 ESP32 -> STM32 的雷达状态转发帧（0x01，7 字节，§2.2）。
  *

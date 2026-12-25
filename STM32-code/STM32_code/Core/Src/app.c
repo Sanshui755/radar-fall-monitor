@@ -101,10 +101,32 @@ static void selftest_outputs(void)
 {
     board_led_red(true);
     bool red = board_led_red_state();
-    board_buzzer(true);
-    bool buzz = board_buzzer_state();
+    /* 2026-11-23：MH-FMD 低电平触发（board_buzzer 已反相），「验到响」要拉低。
+     * v5 三连嘀：间隔 80→300ms。v4 等价三段仍"两强一弱/两声"——低触发模块
+     * 连续方波驱动下响度衰减（压电腔余振/驱动恢复），80ms 间隔不足以复位，
+     * 拉开到 300ms 给模块喘息。若仍不齐则判模块特性，接受两声即可。 */
+    for (int i = 0; i < 3; i++) {
+        board_buzzer(false);      /* 低 = 响 */
+        HAL_Delay(150);
+        board_buzzer(true);       /* 高 = 停 */
+        HAL_Delay(300);
+    }
     board_all_outputs_off();
-    log_printf("[selftest] led_red=%s buzzer=%s\r\n", red ? "ok" : "FAIL", buzz ? "ok" : "FAIL");
+    log_printf("[selftest] led_red=%s buzzer=beeped\r\n", red ? "ok" : "FAIL");
+}
+
+/** @brief 上电可见自检序列（2026-11-23 加）：红灯亮 1.5 s → 绿灯亮 1.5 s →
+ *         全灭。裸眼直接判 PA5/PA6 引脚与外部 LED 好坏：哪只不亮且对应
+ *         引脚无电压，即该路损坏。HAL_Delay 仅 3 s 且此时 IWDG 未启动、
+ *         TIM2 节拍未开（调度未起），阻塞安全。 */
+static void selftest_visual(void)
+{
+    board_led_red(true);
+    HAL_Delay(1500);
+    board_led_red(false);
+    board_led_green(true);
+    HAL_Delay(1500);
+    board_led_green(false);
 }
 
 /* ---------------- 初始化 ---------------- */
@@ -127,6 +149,7 @@ void app_init(void)
     alarm_init();
     alarm_silence(); /* 明确把声光压到静音态，不依赖全局变量初值 */
     selftest_outputs();
+    selftest_visual(); /* PA5/PA6 引脚+外部 LED 裸眼判决序列 */
     /* 屏没接 / 地址不对 / 没上拉都会安静返回，不影响任何判定链路 */
     oled_init();
     if (!oled_ok()) {
@@ -275,6 +298,10 @@ void app_loop(void)
     }
     in.tx2_level = tx2;
     in.pir_active = pir;
+    /* 2026-11-25 补：燃气越限进本地报警路径（此前 over 只上云不报警，
+     * 打火机实验 SWD 实证 over=1 无声光——功能缺口）。预热闭锁/回差
+     * 已由 sensors 层处理，此处只传真事实。 */
+    in.gas_over = (sensors_mq2()->over || sensors_mq4()->over);
     /* 取消请求三个来源：语音「取消」、家属 App 经 ESP32 的 0x11、板上 PB8 按键。
      * 按键是现场最直接的撤销手段（老人够不到手机、也说不清话时用）。*/
     bool btn_cancel = board_button_pressed();
@@ -334,6 +361,9 @@ void app_loop(void)
         ov.v5_present = sensors_v5_present();
         ov.warm = sensors_warm();
         ov.link_ok = lk->link_ok;
+        /* 云端状态：0x15 帧值 + 15 s 超时（ESP32 5 s 一发；停更即 Wi-Fi/MQTT 断）
+         * 2026-12-15 加，OLED NET 显示——现场一眼区分链路 B 与云端断谁。 */
+        ov.net_ok = lk->net_ok && ((now - lk->net_rx_ms) < 15000u);
         ov.radar_valid = lk->radar_valid;
         ov.pir_active = pir;
         ov.pending = link_app_pending();

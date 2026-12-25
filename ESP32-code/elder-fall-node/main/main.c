@@ -198,6 +198,24 @@ static void pump_stm32_tx(void)
     }
 }
 
+/** 0x15 云端状态转发周期：STM32 侧 15 s 超时，5 s 一发有 3 倍余量。*/
+#define NET_FWD_PERIOD_MS 5000u
+
+/** 把 MQTT 连接状态转发给 STM32（0x15，2026-12-15 加）。
+ *  OLED 显示 NET:ON/OFF——现场一眼区分「链路 B 断」与「云端断」。 */
+static void forward_net_status(uint32_t now_ms)
+{
+    static uint32_t last_net_ms;
+    if ((uint32_t)(now_ms - last_net_ms) < NET_FWD_PERIOD_MS) {
+        return;
+    }
+    if (!sl_app_send_net_status(&s_app, mqtt_conn_is_connected(&s_mqtt))) {
+        return;
+    }
+    last_net_ms = now_ms;
+    pump_stm32_tx();
+}
+
 /** 0x01 转发的周期（边沿变化不受此限，立刻发）。STM32 侧 60 s 无更新判雷达失效，
  *  1 s 一次足够，不会挤占链路带宽（0x01 只有 7 B）。*/
 #define RADAR_FWD_PERIOD_MS 1000u
@@ -597,6 +615,10 @@ void app_main(void)
         /* 0x01 雷达状态转发（协议 §2.2）。必须在主循环发：
          * tx 槽与接收任务的 0x12 确认共用，不能在 radar_rx 任务里抢占。 */
         forward_radar_status(t, false);
+
+        /* 0x15 云端状态 → STM32（2026-12-15 启用：WDT 已解=USB 供电问题，
+         * 与 0x15 代码无关）。5s 一发，STM32 15s 超时判 NET:OFF。 */
+        forward_net_status(t);
 
         /* ---- 链路 C 节拍 ---- */
         wifi_mgr_on_tick();

@@ -20,7 +20,7 @@ static const char *TAG = "mqtt";
 #define CONFIG_ELDER_DEVICE_ID "bath01"
 #endif
 #ifndef CONFIG_ELDER_MQTT_URI
-#define CONFIG_ELDER_MQTT_URI "mqtts://mqtt.example.com:8883" /* 部署时改为自己的 Broker 地址 */
+#define CONFIG_ELDER_MQTT_URI "mqtts://47.107.100.41:8883"
 #endif
 #ifndef CONFIG_ELDER_MQTT_USERNAME
 #define CONFIG_ELDER_MQTT_USERNAME "device"

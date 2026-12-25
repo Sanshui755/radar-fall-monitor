@@ -251,6 +251,17 @@ bool sl_app_send_announce(sl_app_t *app, uint8_t phrase_id, uint8_t resp_timeout
     return n > 0u;
 }
 
+bool sl_app_send_net_status(sl_app_t *app, bool mqtt_up)
+{
+    if (app == NULL) {
+        return false;
+    }
+    uint8_t d = mqtt_up ? 0x01u : 0x00u; /* bit0=MQTT 已连（Wi-Fi 位预留 bit1） */
+    size_t n = sl_encode(app->tx, sizeof(app->tx), SL_CMD_NET_STATUS, &d, 1u, 0u);
+    app->tx_len = n;
+    return n > 0u;
+}
+
 bool sl_app_send_radar_status(sl_app_t *app, bool present, bool is_fall,
                               float height_m, uint8_t source)
 {

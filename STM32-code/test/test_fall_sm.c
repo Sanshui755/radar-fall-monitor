@@ -45,6 +45,7 @@ typedef struct {
     bool pir;
     bool cancel;
     bool answer;
+    bool gas;
 } in_t;
 
 static void step(sm_t *sm, const sm_cfg_t *cfg, uint32_t now, const in_t *i,
@@ -59,6 +60,7 @@ static void step(sm_t *sm, const sm_cfg_t *cfg, uint32_t now, const in_t *i,
     in.height_valid = i->hv;
     in.height_mm = i->hmm;
     in.pir_active = i->pir;
+    in.gas_over = i->gas;
     in.cancel_req = i->cancel;
     in.voice_answer = i->answer;
     sm_step(sm, cfg, &in, out);
@@ -438,6 +440,68 @@ static void test_idle_occupied(void)
     CHECK(sm.fall == SM_IDLE, "leaves to idle");
 }
 
+/* ---------- [燃气] 2026-11-25 补：IDLE/OCCUPIED 态 gas_over 直接声光 ---------- */
+
+static void test_gas_over_alarm(void)
+{
+    printf("[gas] IDLE gas_over -> alarm_on (no radar needed)\n");
+    sm_t sm;
+    sm_cfg_t cfg;
+    sm_cfg_default(&cfg);
+    sm_init(&sm, 0);
+
+    in_t i;
+    memset(&i, 0, sizeof(i));
+    i.gas = true;
+    sm_out_t out;
+    step(&sm, &cfg, 1000, &i, &out);
+    CHECK(out.alarm_on, "IDLE gas_over -> alarm_on");
+
+    i.gas = false;
+    step(&sm, &cfg, 2000, &i, &out);
+    CHECK(!out.alarm_on, "gas cleared -> alarm off");
+
+    CHECK(sm.fall == SM_IDLE, "fall state untouched");
+}
+
+static void test_gas_over_with_cancel(void)
+{
+    printf("[gas] OCCUPIED gas_over + cancel -> alarm off, fall preserved\n");
+    sm_t sm;
+    sm_cfg_t cfg;
+    sm_cfg_default(&cfg);
+    sm_init(&sm, 0);
+
+    in_t i = base_in();
+    sm_out_t out;
+    step(&sm, &cfg, 1000, &i, &out);
+    CHECK(sm.fall == SM_OCCUPIED, "occupied");
+
+    i.gas = true;
+    step(&sm, &cfg, 2000, &i, &out);
+    CHECK(out.alarm_on, "occupied gas_over -> alarm_on");
+
+    i.cancel = true;
+    step(&sm, &cfg, 2100, &i, &out);
+    CHECK(!out.alarm_on, "cancel -> alarm off");
+    CHECK(sm.fall == SM_OCCUPIED, "fall state preserved");
+
+    /* 关键：松开按键后（cancel_req 回到 false）仍应保持静音——gas_muted 锁存 */
+    i.cancel = false;
+    step(&sm, &cfg, 2200, &i, &out);
+    CHECK(!out.alarm_on, "muted persists after key release");
+
+    /* 气体散去 -> 静音解除 */
+    i.gas = false;
+    step(&sm, &cfg, 2300, &i, &out);
+    CHECK(!out.alarm_on, "no alarm when gas cleared");
+
+    /* 再次越限 -> 重新报警（静音已解除） */
+    i.gas = true;
+    step(&sm, &cfg, 2400, &i, &out);
+    CHECK(out.alarm_on, "re-armed after gas cleared");
+}
+
 int main(void)
 {
     printf("=== fall_sm host tests ===\n");
@@ -452,6 +516,8 @@ int main(void)
     test_stay_answer_resets();
     test_stay_movement_resets();
     test_idle_occupied();
+    test_gas_over_alarm();
+    test_gas_over_with_cancel();
     printf("=== pass=%d fail=%d ===\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;
 }

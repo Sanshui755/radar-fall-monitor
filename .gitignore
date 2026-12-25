@@ -1,30 +1,79 @@
-# 编译产物
-build/
-dist/
-*.o
-*.d
-*.elf
-*.bin
-*.hex
-*.map
+# 答辩准备过程的临时校验截图
+.shots/
 
-# IDE
-.metadata/
-.settings/
-.vscode/
-*.uvguix.*
-*.uvoptx
-.cproject
-.project
-.mxproject
+# ---- 构建产物（不入库，可随时重建）----
+ESP32-code/elder-fall-node/build/
+STM32-code/STM32_code/Debug/
+STM32-code/build/
+STM32-code/workspace/
 
-# 依赖与缓存
+# 主机侧单测可执行文件
+*.exe
+
+# ---- 工具临时目录 ----
+.tmp-shot/
+.tmp-rotate/
+.agent-teams/
+.workbuddy/
+.archive/
+__pycache__/
 node_modules/
-managed_components/
-dependencies.lock
-sdkconfig
-sdkconfig.old
+dist/
+.tmp/
 
-# 系统
-.DS_Store
-Thumbs.db
+# DSH 跨会话桥接运行状态（工具自建，非项目内容）
+.cross-session/
+
+# 零散临时脚手架（_tmp_*.py/.txt/.ps1 等，2026-10-27 加）
+_tmp_*
+
+# ---- 证书私钥绝不入库（2026-10-29 加）----
+_cert_tmp/
+*.key
+sanshui755.pem
+
+# run-remote.ps1 的临时远端载荷（每次覆盖写，工具用，不入库）
+项目文档/参考资料/站点v4部署/_payload.sh
+
+# ---- 2026-12-23：仓库范围收窄为仅 STM32 / ESP32 固件源码 ----
+# 非代码目录整体不入库（磁盘文件保留，只是不再跟踪）
+/项目文档/
+/backend/
+/frontend/
+/issues/
+/docs/
+/review-tree/
+/物联网项目应用实训/
+/map.md
+/毕业论文时间计划表.png
+
+# 固件编译产物（原先在忽略规则之前就被跟踪了，这里补上）
+**/build/
+**/Debug/
+**/Release/
+**/*.o
+**/*.elf
+**/*.map
+**/*.list
+compile_commands.json
+STM32-code/STM32-code-ws/
+STM32-code/ws/
+
+# 工具运行状态 / 探针文件
+.mimosa/
+**/.mimosa/
+.dsh-write-probe
+.dsh/
+
+# Office 临时锁文件
+~$*
+
+# 本次备份与基线记录（临时产物）
+.git-backup-*.bundle
+.git-tracked-before.txt
+
+# 调试探针脚本与运行日志（AGENTS.md 规定归档在 .auto/，不作为项目源码入库）
+/.auto/
+
+# git-filter-repo 本地工具（历史重写用，不入库）
+/.tools/

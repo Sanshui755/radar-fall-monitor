@@ -35,6 +35,7 @@
 #define SL_CMD_ACK 0x12u          /* ESP32 → STM32 */
 #define SL_CMD_STAY 0x13u         /* STM32 → ESP32，需 0x12 确认 */
 #define SL_CMD_ANNOUNCE 0x14u     /* ESP32 → STM32 */
+#define SL_CMD_NET_STATUS 0x15u   /* ESP32 → STM32：云端状态（2026-12-15 加，OLED NET 显示）。DATA[0] bit0=MQTT 已连 bit1=Wi-Fi 已连 */
 
 /* ---------------- 各命令 DATA 长度 ---------------- */
 #define SL_LEN_RADAR_STATUS 7u
@@ -46,6 +47,7 @@
 #define SL_LEN_ACK 3u
 #define SL_LEN_STAY 7u
 #define SL_LEN_ANNOUNCE 2u
+#define SL_LEN_NET_STATUS 1u
 
 /* ---------------- stage / flag / scene 枚举 ---------------- */
 #define SL_FALL_STAGE_CANDIDATE 1u

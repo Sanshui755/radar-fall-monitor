@@ -59,6 +59,7 @@ extern "C" {
 #define SL_CMD_ACK 0x12u
 #define SL_CMD_STAY 0x13u
 #define SL_CMD_ANNOUNCE 0x14u
+#define SL_CMD_NET_STATUS 0x15u /* 2026-12-15 加：云端状态 → STM32（OLED NET 显示） */
 
 /** 各命令的负载长度。*/
 #define SL_LEN_RADAR_STATUS 7u
@@ -70,6 +71,7 @@ extern "C" {
 #define SL_LEN_ACK 3u
 #define SL_LEN_STAY 7u
 #define SL_LEN_ANNOUNCE 2u
+#define SL_LEN_NET_STATUS 1u
 
 /** 0x10 跌倒事件 stage。*/
 #define SL_FALL_STAGE_CANDIDATE 1u
